@@ -1,0 +1,30 @@
+# Git
+.git
+.gitignore
+
+# Dependencies (Let Docker install these internally)
+node_modules/
+
+# Secrets (Must be injected at runtime, not built into the image)
+.env
+.env.*
+
+# Local Build Artifacts
+.next/
+dist/
+build/
+out/
+
+# Docker-specific
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Logs
+npm-debug.log
+*.log
+
+# Docs (Not needed in production containers)
+README.md
+AGENTS.md
+CLAUDE.md

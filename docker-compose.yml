@@ -1,0 +1,64 @@
+# Enterprise Network Segmentation
+networks:
+  opsworkflow-private-net:
+    driver: bridge
+
+services:
+  # 🐘 POSTGRESQL DATABASE SERVICE
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks:
+      - opsworkflow-private-net
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Bound to localhost. Host port 5433 bypasses local Windows conflicts.
+      - "127.0.0.1:5433:5432" 
+    volumes:
+      - opsworkflow_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Variables injected into healthcheck to prevent failure if credentials change
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 🍒 REDIS CACHE SERVICE
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - opsworkflow-private-net
+    ports:
+      # Bound to localhost. Host port 6380 bypasses local Windows conflicts.
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - opsworkflow_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 📊 PGADMIN DATABASE GUI MANAGEMENT SERVICE
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    networks:
+      - opsworkflow-private-net
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+# Persistent Volume Storage Definitions
+volumes:
+  opsworkflow_postgres_data:
+  opsworkflow_redis_data:
